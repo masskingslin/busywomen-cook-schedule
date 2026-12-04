@@ -521,6 +521,21 @@ body{
 .tag.non-veg{ background:rgba(193,68,45,0.13); color:var(--chili); }
 .tag.south-indian{ background:rgba(231,167,44,0.18); color:#96660F; }
 .tag.readymade{ background:rgba(193,68,45,0.15); color:var(--chili); }
+.tag.cuisine{ background:rgba(27,84,80,0.10); color:var(--teal-mid); }
+
+/* ---------------- SWAP / LOCK ---------------- */
+.slot-actions{ display:flex; gap:6px; flex-wrap:wrap; padding-left:72px; margin-top:2px; }
+.slot-btn{
+  font-family:inherit; font-size:10.5px; font-weight:700; padding:5px 9px; border-radius:7px;
+  border:1px solid #D8CBA9; background:var(--white); color:var(--teal-mid); cursor:pointer;
+}
+.slot-btn[disabled]{ opacity:.5; cursor:not-allowed; }
+.slot-btn.lock-btn.on{ background:var(--turmeric); border-color:var(--turmeric); color:var(--teal-deep); }
+.meal-row.is-locked{ box-shadow:inset 3px 0 0 var(--turmeric); }
+.today-card .slot-btn{ background:rgba(251,243,228,0.14); border-color:rgba(251,243,228,0.3); color:var(--cream); }
+.today-card .slot-btn.lock-btn.on{ background:var(--turmeric); border-color:var(--turmeric); color:var(--teal-deep); }
+.unlock-all{ display:block; margin:8px 14px 0; }
+.unlock-all.hidden{ display:none; }
 .peppers{ color:var(--chili); font-size:11px; }
 .time-badge{ font-size:10.5px; color:var(--ink-soft); white-space:nowrap; }
 .cal-badge{ font-size:10.5px; color:var(--chili); white-space:nowrap; font-weight:600; }
@@ -735,7 +750,8 @@ body{
   .skip-link, .hero .live-strip, .theme-row, .lang-row, .offline-indicator,
   .tab-bar, .controls-card, .search-row, #searchNoResults,
   .floating-actions, .modal-overlay, .toast, .update-banner,
-  .site-footer, #kidsView{ display:none !important; }
+  .site-footer, #kidsView, .slot-actions, .unlock-all{ display:none !important; }
+  .meal-row.is-locked{ box-shadow:none !important; }
 
   .print-only-header{ display:block; text-align:center; margin:0 0 16px; }
   .print-only-header h1{ font-family:'Playfair Display', serif; font-size:22px; margin:0 0 4px; color:#000; }
