@@ -3,14 +3,15 @@
 // offline after the first visit. It does not try to be a full offline cache
 // strategy for every asset — that's a reasonable next step, not required
 // for "Install App" to work.
-const CACHE_NAME = 'busywomen-cook-schedule-v5';
+const CACHE_NAME = 'busywomen-cook-schedule-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './css/styles.css?v=5',
-  './js/i18n.js?v=1',
-  './js/data.js?v=5',
-  './js/app.js?v=5',
+  './css/styles.css?v=7',
+  './js/i18n.js?v=5',
+  './js/data.js?v=8',
+  './js/nutrition.js?v=2',
+  './js/app.js?v=9',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -179,7 +179,7 @@ A language switcher sits under the theme row. The choice is remembered, sets `<h
 To add a language: add a block to `TRANSLATIONS`, plus entries in `DAY_NAMES_I18N`, `MEAL_LABELS_I18N` and `CAT_LABEL_I18N` in `js/i18n.js`, and one button in the `.lang-buttons` row of `index.html`.
 
 ### 🧪 Tests
-One consolidated suite (159 checks) replaces the earlier ad-hoc ones. It needs only Node — no dependencies.
+One consolidated suite (329 checks) replaces the earlier ad-hoc ones. It needs only Node — no dependencies.
 
 ```bash
 npm test                 # run the suite
@@ -188,6 +188,92 @@ npm run test:mutation    # prove the suite can fail (see below)
 
 The test DOM is **generated from the real `index.html`** (ids, classes, attributes, element order and containment), so tests exercise the markup that actually ships. It covers: data integrity, generation rules (no repeats within a week), every filter, nutrition maths, search, saved plans and restore-on-load, themes, install/offline flows, accessibility (ARIA state, Tab/Shift+Tab focus trap, Escape, focus return), print, backup/restore edge cases, all three languages (every tagged element is verified in each language), and WCAG AA contrast for all 7 themes read straight from the CSS.
 
-**Mutation check:** `npm run test:mutation` deliberately breaks the app 13 different ways — e.g. stops translating weekdays, drops the Escape handler, forgets to apply an imported theme, reverts the fixed green — and requires the suite to go red each time. All 13 are caught, and that was re-verified over repeated runs rather than once. Why that matters: the first version of the exclusion test asserted "the excluded dish isn't in a randomly generated plan", which passes by luck about a third of the time even when the filter is broken — the mutation check caught that as an intermittent miss (8 of 12 runs), and the test was rewritten to be deterministic (it shrinks the pool to exactly 7 dishes and asserts the outcome is forced). A test that depends on `Math.random()` can only ever prove a bug is *sometimes* absent, so none of the checks rely on chance now. The same mutation pass also exposed two defects in the test harness itself, which were fixed.
+**Mutation check:** `npm run test:mutation` deliberately breaks the app 70 different ways — e.g. stops translating weekdays, drops the Escape handler, forgets to apply an imported theme, reverts the fixed green — and requires the suite to go red each time. All 70 are caught, and that was re-verified over repeated runs rather than once. Why that matters: the first version of the exclusion test asserted "the excluded dish isn't in a randomly generated plan", which passes by luck about a third of the time even when the filter is broken — the mutation check caught that as an intermittent miss (8 of 12 runs), and the test was rewritten to be deterministic (it shrinks the pool to exactly 7 dishes and asserts the outcome is forced). A test that depends on `Math.random()` can only ever prove a bug is *sometimes* absent, so none of the checks rely on chance now. The same mutation pass also exposed two defects in the test harness itself, which were fixed.
 
 **Known limits of this test approach:** it runs the real scripts against a fake DOM, not a real browser, so it cannot judge visual layout, real screen-reader speech, or the browser's actual print preview. Those still deserve a manual look — in particular, open the page in Hindi and Tamil on a phone to check line wrapping, since those scripts are wider than English.
+
+## v8 upgrade: regional Indian cuisines (110 → 232 dishes) + Regional filter
+
+### What this is — and isn't
+**It does not contain "all the dishes of India".** No app honestly can: India has thousands of regional dishes and there is no authoritative complete list. What it does now is cover the country's regional breadth properly instead of leaning almost entirely on North and South Indian food, and let you plan by region.
+
+- **122 new dishes** across 21 cuisines, grouped into four regions. Every region has **at least 10 dishes for each of breakfast, lunch and dinner** (enforced by a test):
+  - **West** — Gujarati, Rajasthani, Maharashtrian, Goan (e.g. Dhokla, Undhiyu & Puri, Dal Baati Churma, Laal Maas, Misal Pav, Pav Bhaji, Goan Fish Curry, Sannas)
+  - **East & North-East** — Bengali, Odia, Assamese, Bihari (e.g. Luchi & Aloor Dom, Macher Jhol, Shorshe Maach, Kosha Mangsho, Litti Chokha, Pakhala, Dalma, Masor Tenga)
+  - **North** — added Kashmiri, Himachali, Awadhi and more Punjabi (e.g. Rogan Josh, Kashmiri Dum Aloo, Sarson da Saag & Makki di Roti, Dal Makhani, Chana Madra, Nadru Yakhni)
+  - **South** — added Andhra, Telangana, more Kerala and Karnataka (e.g. Pesarattu, Puttu & Kadala Curry, Gongura Chicken, Hyderabadi Dum Biryani, Chicken Ghee Roast, Egg Kothu Parotta)
+- **Every existing dish is now tagged** with a region and cuisine too. Everyday, pan-Indian and Indo-Chinese dishes (sandwiches, omelettes, fried rice, generic biryani…) are tagged `pan`: they appear under **All India** but deliberately *not* under a specific region — honest tagging rather than padded counts.
+- **New "Regional Cuisine" filter** (All India / North / West / East & North-East / South) that combines with every other filter (diet, effort, quick, light, budget, exclusions). Each dish shows a small cuisine tag (e.g. *Gujarati*), and searching "gujarati" finds those dishes. The choice is saved with your plan; plans saved before this existed load as "All India". The filter, labels and cuisine tags are translated in Hindi and Tamil.
+- Grocery lists stay correct: a test enforces that **every ingredient name uses exactly one unit** across all 232 dishes, because otherwise "Onion" in pcs and "Onion" in cups would appear as two separate lines.
+
+### Known limits (please read)
+- **Still missing**, among much else: Manipuri, Naga, Sikkimese, Mizo, Kodava, Sindhi, Parsi, Chhattisgarhi, Jharkhandi, Konkani/Mangalorean beyond a few dishes, Mughlai/Hyderabadi beyond a few dishes, and all of **snacks, street food, sweets and drinks** (the app plans meals, not those).
+- **Recipes are home-style approximations written from general knowledge, not verified against authoritative sources.** Quantities are typical for 2 people. Someone who cooks a given regional cuisine will have opinions — please correct entries in `js/data.js`; a test guards the structure so edits are safe.
+- ~~Calorie figures are crude (one formula, ignoring quantities).~~ **Superseded in v9**: calories are now computed from each dish's ingredient quantities — see below.
+- The **Food Type** filter (Veg / Non-veg / South Indian) predates regions and is a separate dimension; "South Indian" there is a category, not the same thing as Region = South (a few South dishes such as Upma are categorised Veg). Combining mismatched choices — e.g. Food Type "South Indian" with Region "North" — gives no dishes, and the app says so.
+- Narrow filter combinations can leave fewer than 7 dishes for a meal, in which case dishes may repeat within a week (the app warns you, as before).
+- Hindi/Tamil region and cuisine names are best-effort and **not reviewed by a native speaker**.
+
+### Tests
+189 checks, 23 mutations. New: data-quality invariants (valid regions, unique names, one unit per ingredient, every cuisine in exactly one region, ≥10 dishes per region per meal), the filter's behaviour in each region, region + diet combined, persistence and backwards-compatibility with older saved plans, cuisine-tag rendering and translation, and cuisine search. The mutation check now also breaks the region filter, lets pan-Indian dishes leak into regions, hides the tag, drops the region from saved plans, mistags a dish, gives an ingredient a second unit, and deletes a translation.
+
+## v9 upgrade: per-ingredient calories (and a correction to over-generous quantities)
+
+### What changed
+The old estimate was a one-line formula (meal type + effort + whether non-veg) that ignored what was actually in the dish, so 122 dishes shared 19 distinct values. Calories are now **computed from each dish's ingredients** in `js/nutrition.js`:
+
+`kcal per serving = Σ(ingredient kcal) ÷ 2  +  assumed cooking fat`
+
+- Quantities in `data.js` are for 2 people, hence the ÷ 2.
+- Every ingredient is stored as **[grams per unit, kcal per 100 g]** — two separately checkable numbers. Densities are typical values for the *raw* ingredient. I spot-checked pulses and paneer against sources citing ICMR-NIN's IFCT 2017 (chana dal ≈ 360, kabuli chana ≈ 364, rajma ≈ 346, paneer ≈ 285 kcal/100 g); the rest come from general reference knowledge. **This is not a certified food-composition database.** (Where references disagree — fresh coconut ranges roughly 354–444 — the midpoint is used.)
+- Most recipes don't list cooking oil, which is a large share of real calories. So an **assumed cooking fat by method** (none / light 40 / curry 80 / shallow 110 / deep 180 kcal per serving) tops each dish up to a typical total — **only for fat not already listed**, so a dish with ghee in its ingredients isn't double-counted. Ready-made products use a fixed "typical pack" figure instead.
+- **Hover (or long-press) the 🔥 badge** on any dish to see the breakdown: *"≈ 520 kcal per serving (440 from ingredients + 80 assumed cooking fat)"*. The badge now reads `~520` to signal it's approximate.
+- Dishes restored from an **older saved plan, backup or "My Plans"** are re-linked to the current menu on load, so they show the new estimates (and cuisine tags) instead of stale numbers. A dish no longer on the menu is kept exactly as saved.
+
+### ⚠️ This changed your grocery quantities
+Computing real calories exposed that the recipe quantities written earlier were far too generous — e.g. 1.5 cups of raw rice (~140 g) **per person** plus 1 cup raw dal (~100 g) **per person** in a single meal. That gave a median of **755 kcal per serving** (max 1,200), absurd for one meal. The ICMR-NIN *My Plate for the Day* (2024), for a 2,000 kcal day, allows roughly **250 g raw cereals/millets, 85 g pulses+eggs+meat combined, and 27 g fat for the whole day**. (I read those figures from news/summary pages reporting the guideline, not the primary PDF.)
+
+So over-generous staples were lowered with documented **portion caps** (`portionCap()` in `nutrition.js`; per 2 people): rice 1 cup (1.25 for biryani/pulao-type one-pot dishes, 0.75 at breakfast), wheat/millet flours 1.5 cups (1.25 at breakfast), pulses 0.5 cup, paneer 150 g, bone-in chicken 300 g, mutton 350 g, fish 300 g, potatoes 3, and so on — **254 ingredient quantities across 175 of the 209 home-cooked dishes were reduced (none were raised)**, and the grocery list now buys correspondingly less. If you cook for big appetites, raise a quantity in `data.js`; the cap test will flag it so the change is deliberate.
+
+Result: median **breakfast 465 / lunch 645 / dinner 610 kcal ≈ 1,720 kcal a day** (≈1,980 with an evening snack). Familiar dishes land inside broad plausible ranges that the tests check (Poha ≈ 285, Dal Tadka & Rice ≈ 575, Rajma Chawal ≈ 610, Chicken Biryani ≈ 675) — **but some still run high**: Masala Dosa ≈ 585 and Idli & Sambar ≈ 535 are above the roughly 400–450 and 350–400 I'd expect from commonly cited figures, because their written quantities (2 cups of batter, 3 potatoes, ½ cup dal for 2 people) sit just inside the caps. I stopped tightening where I couldn't justify a specific cap; if you know your portions are smaller, lower the quantity in `data.js`.
+
+**"Light meals only" was recalibrated.** It used to mean "< 300 kcal", which on realistic numbers excludes every lunch. It's now per meal: **≤ 350 breakfast, ≤ 500 lunch & dinner, ≤ 250 snack** (each leaves 12+ dishes).
+
+### Known limits
+- Estimates still depend on the written quantities, which are home-style approximations; real portions and recipes vary a lot.
+- The cooking-fat method (`none/light/curry/shallow/deep`) is assigned by **name-matching rules plus hand overrides**. I read the full assignment list and fixed the mistakes I found (e.g. "Salad" in *Amritsari Fish Fry & Salad* was hiding that it's fried), but a few of the 300+ dishes may still be mis-classified.
+- Tests check the engine against hand-computed values and plausibility ranges. They cannot prove the densities are right — only that the arithmetic is.
+
+## v10 upgrade: evening snacks, street food & sweets
+
+A new **Evening Snack** selector (None · 🌶️ Snacks & street food · 🍮 Sweets · 🍽️ Mix) adds an optional fourth meal to every day. It is **off by default**, so existing plans and habits are unchanged.
+
+- **92 new dishes** (menu is now 324): samosa, vada pav, pani puri, bhel, dabeli, kanda bhaji, khandvi, fafda, jhal muri, phuchka, aloor chop, Mughlai paratha, masala vada, mirchi bajji, murukku, Chicken 65, momos, paneer tikka, chaats… and sweets: gulab jamun, jalebi, gajar halwa, shrikhand, puran poli, modak, rasgulla, sandesh, mishti doi, payesh, mysore pak, unniyappam, double ka meetha, ladoos and more. Every region has **7+ savoury and 7+ sweets** (also true when filtered to Veg, except South, whose dishes are all categorised "South Indian" as elsewhere), so any mode can fill a week with no repeats.
+- Snacks obey **every other filter** (diet, region, effort, quick, light, budget, exclusions) and are included in the **grocery list, nutrition totals, Sunday prep guide, WhatsApp message and calendar export** — which has its own **Snack time** (default 17:30).
+- Snack quantities are written for **two small portions**, and a snack gets a smaller fat allowance than a meal (60%), so estimates are realistic: median ≈ 260 kcal (range 130–405).
+- Plans saved **before snacks existed** load as "no snack" with a default snack time, and their calendar export still works.
+- Quantities are home-style approximations from general knowledge, like the rest of the menu. Narrow combinations (e.g. Light + North + snacks) can leave fewer than 7 dishes, in which case the app warns that repeats may occur.
+
+## v11 upgrade: swap and lock individual dishes
+
+Every dish (in the schedule and on the Today card) now has two buttons:
+
+- **🔄 Swap** replaces just that dish with another that fits your current filters and **isn't already used that week for that meal** (so the no-repeat rule still holds). If nothing qualifies — e.g. you've narrowed to exactly 7 dishes — it says so and changes nothing.
+- **🔒 Lock** pins a dish to that exact slot. **Generate Month Schedule then keeps every locked dish where it is** and fills the other slots around them, still without repeats within a week. Locked rows get a marker, their Swap button is disabled, and **Unlock all (n locked)** appears when any are set.
+
+Behaviour worth knowing:
+- **A lock overrides filters.** If you lock a dish and later change the diet so it no longer matches, it stays — locking is an explicit choice. The other slots follow the new filters.
+- Turning the snack off and regenerating removes the snack slots, and their locks with them.
+- Locks are saved with the plan and survive reload, **My Plans**, and backup/restore.
+- **Accessibility:** Lock is a toggle with a *stable* accessible name and `aria-pressed` (not a label that also flips), buttons are named like "Swap Breakfast on Monday", and **focus returns to the same control** after the schedule re-renders, so keyboard users aren't thrown to the top of the page. Print hides these controls.
+- Rapid actions no longer queue up a long backlog of stale notifications: toasts about the same thing now replace a pending one, so you see the message on screen plus the latest.
+
+## Tests (v9–v11)
+
+**329 checks** and **70 mutations** (`npm test`, `npm run test:mutation`). New in this release: the calorie engine against **hand-computed values on synthetic dishes** (independent of the recipe data), portion-cap guards, method-rule traps, stale-plan refreshing, plausibility ranges for familiar dishes and for a whole day; every snack mode and every feature that needs a fourth meal; swap/lock invariants, persistence everywhere a plan travels, focus restoration and toast coalescing; and a check that the English strings still match the HTML. Along the way the mutation pass caught real problems in my own work, which is why it exists:
+- an assertion that could pass by luck (rewritten to force the outcome);
+- a check that passed *vacuously* once the thing it guarded was removed (it counted a keyed subset instead of everything);
+- two "mutants" that survived because two safeguards were redundant (the test now removes both); and
+- mutations whose target text had gone stale, which the runner now reports loudly (`WARNING … could NOT be applied`) instead of counting quietly.
+
+**Still not covered:** the tests run the real scripts against a fake DOM, not a real browser — so visual layout (four meal rows and four time fields on a phone), the print preview, Hindi/Tamil text wrapping, real screen-reader speech, and real focus behaviour are unverified and deserve a manual look.

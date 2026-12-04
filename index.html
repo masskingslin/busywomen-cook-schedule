@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#123B3A" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" />
@@ -99,11 +99,32 @@
         </div>
 
         <div class="control-group">
+          <label id="regionFilterLabel" data-i18n="regionLabel">Regional Cuisine</label>
+          <div class="pill-selector" id="regionFilter" role="radiogroup" aria-labelledby="regionFilterLabel">
+            <button type="button" class="pill active" data-value="all" role="radio" aria-checked="true" data-i18n="regionAll">🗺️ All India</button>
+            <button type="button" class="pill" data-value="north" role="radio" aria-checked="false" data-i18n="regionNorth">🏔️ North</button>
+            <button type="button" class="pill" data-value="west" role="radio" aria-checked="false" data-i18n="regionWest">🏜️ West</button>
+            <button type="button" class="pill" data-value="east" role="radio" aria-checked="false" data-i18n="regionEast">🌾 East &amp; North-East</button>
+            <button type="button" class="pill" data-value="south" role="radio" aria-checked="false" data-i18n="regionSouth">🌴 South</button>
+          </div>
+        </div>
+
+        <div class="control-group">
           <label id="effortFilterLabel" data-i18n="maxEffort">Max Effort Level</label>
           <div class="pill-selector" id="effortFilter" role="radiogroup" aria-labelledby="effortFilterLabel">
             <button type="button" class="pill active" data-value="3" role="radio" aria-checked="true" data-i18n="anyEffort">Any Effort</button>
             <button type="button" class="pill" data-value="1" role="radio" aria-checked="false" data-i18n="easyOnly">🌶 Easy Only</button>
             <button type="button" class="pill" data-value="2" role="radio" aria-checked="false" data-i18n="upToMedium">🌶🌶 Up to Medium</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label id="snackFilterLabel" data-i18n="snackLabel">Evening Snack</label>
+          <div class="pill-selector" id="snackFilter" role="radiogroup" aria-labelledby="snackFilterLabel">
+            <button type="button" class="pill active" data-value="off" role="radio" aria-checked="true" data-i18n="snackOff">🚫 None</button>
+            <button type="button" class="pill" data-value="savoury" role="radio" aria-checked="false" data-i18n="snackSavoury">🌶️ Snacks &amp; street food</button>
+            <button type="button" class="pill" data-value="sweet" role="radio" aria-checked="false" data-i18n="snackSweet">🍮 Sweets</button>
+            <button type="button" class="pill" data-value="mix" role="radio" aria-checked="false" data-i18n="snackMix">🍽️ Mix of both</button>
           </div>
         </div>
 
@@ -130,6 +151,10 @@
               <span><span aria-hidden="true">🍛</span> <span data-i18n="lunchLabel">Lunch</span></span>
               <input type="time" id="lunchTime" value="13:00" />
             </label>
+            <label class="time-field" for="snackTime">
+              <span><span aria-hidden="true">🍪</span> <span data-i18n="snackTimeLabel">Snack</span></span>
+              <input type="time" id="snackTime" value="17:30" />
+            </label>
             <label class="time-field" for="dinnerTime">
               <span><span aria-hidden="true">🍲</span> <span data-i18n="dinnerLabel">Dinner</span></span>
               <input type="time" id="dinnerTime" value="20:00" />
@@ -149,7 +174,7 @@
           <label class="switch-label">
             <input type="checkbox" id="lightMealsOnly" />
             <span class="slider"></span>
-            <span class="switch-text" data-i18n="lightOnly">🔥 Light meals only (&lt;300 kcal, estimated)</span>
+            <span class="switch-text" data-i18n="lightOnly">🔥 Light meals only (est. ≤350 kcal breakfast · ≤500 lunch &amp; dinner)</span>
           </label>
         </div>
 
@@ -172,6 +197,7 @@
         <button type="button" id="jumpTodayBtn" class="today-jump-btn" data-i18n="todayBtn">📍 Today</button>
       </div>
       <p id="searchNoResults" class="search-no-results hidden"></p>
+      <button type="button" id="unlockAllBtn" class="text-action-btn unlock-all hidden"></button>
 
       <!-- Shown only when printing (see @media print in styles.css) -->
       <div class="print-only-header">
@@ -263,7 +289,7 @@
           <h3 id="nutritionModalTitle" data-i18n="nutritionTitle">Nutrition Summary</h3>
           <button class="close-modal" data-target="nutritionModal" aria-label="Close">&times;</button>
         </div>
-        <p class="modal-sub" data-i18n="nutritionSub">Estimated calories only — there's no real nutrition database behind this app, so treat these as rough ballparks for planning, not a dietary tool.</p>
+        <p class="modal-sub" data-i18n="nutritionSub">Estimated per serving from each dish's ingredient quantities plus an assumed amount of cooking fat. This is not a certified food database — treat the numbers as planning ballparks, not a dietary tool.</p>
         <div id="nutritionContent" class="nutrition-content"></div>
         <div class="modal-footer">
           <button class="primary-btn close-modal" data-target="nutritionModal" data-i18n="doneBtn">Done</button>
@@ -324,8 +350,9 @@
     </footer>
   </div>
 
-  <script src="js/i18n.js?v=1"></script>
-  <script src="js/data.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/i18n.js?v=5"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/nutrition.js?v=2"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
