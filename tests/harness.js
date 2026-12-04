@@ -187,7 +187,10 @@ function createApp(opts = {}){
   const run = (file) => vm.runInContext(fs.readFileSync(path.join(BASE, file), 'utf8'), ctx, { filename: file });
   const evalIn = (code) => vm.runInContext(code, ctx);
 
-  run('js/i18n.js'); run('js/data.js'); run('js/app.js');
+  run('js/i18n.js'); run('js/data.js'); run('js/nutrition.js'); run('js/app.js');
+  // Real toasts stay up 2.4 s, which would make the suite crawl; shorten them here (ordering and
+  // coalescing behaviour don't depend on the absolute durations).
+  if(!o.realToastTiming) evalIn('TOAST_HOLD_MS = 120; TOAST_GAP_MS = 20;');
 
   return {
     el: byId, all, doc, ctx, sb, evalIn, store, listeners, anchorsClicked, blobs, state, htmlRoot,
