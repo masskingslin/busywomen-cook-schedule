@@ -4,13 +4,17 @@
 
 let state = {
   diet: "all",
+  region: "all",
+  snackMode: "off",
   maxEffort: 3,
   portion: 2,
   quickOnly: false,
   lightOnly: false,
   budgetPicks: false,
-  times: { breakfast: "08:00", lunch: "13:00", dinner: "20:00" },
+  times: { breakfast: "08:00", lunch: "13:00", snack: "17:30", dinner: "20:00" },
 };
+const DEFAULT_TIMES = { breakfast: "08:00", lunch: "13:00", snack: "17:30", dinner: "20:00" };
+const MEAL_EMOJI = { breakfast: "🍳", lunch: "🍛", snack: "🍪", dinner: "🍲" };
 
 let lastWeeks = null; // the 4-week schedule currently on screen
 
@@ -58,6 +62,18 @@ function translatedDayName(englishDay){
   const idx = DAY_NAMES.indexOf(englishDay);
   const list = DAY_NAMES_I18N[currentLang] || DAY_NAMES_I18N.en;
   return idx >= 0 ? list[idx] : englishDay;
+}
+// Cuisine names are translated; an unknown/new cuisine falls back to its English name.
+function cuisineLabel(c){
+  const dict = CUISINE_LABEL_I18N[currentLang] || CUISINE_LABEL_I18N.en;
+  return dict[c] || c;
+}
+// Hover/long-press explanation of where a dish's calorie estimate comes from.
+function kcalTitleAttr(dish){
+  let text = '';
+  if(dish.readymade) text = t('kcalTitleReady').replace('{total}', dish.calories);
+  else if(typeof dish.kcalIng === 'number') text = t('kcalTitle').replace('{total}', dish.calories).replace('{ing}', dish.kcalIng).replace('{fat}', dish.kcalFat);
+  return text ? ` title="${text}"` : '';
 }
 function dateLocale(){ return currentLang === 'hi' ? 'hi-IN' : (currentLang === 'ta' ? 'ta-IN' : undefined); }
 function emptyStateHTML(){
@@ -155,13 +171,21 @@ const TOAST_STYLES = {
   info:    { bg: 'var(--teal-mid)',icon: 'ℹ️' },
   error:   { bg: 'var(--chili)',   icon: '⚠️' },
 };
+// How long a toast stays up / the gap before the next one. `let` so the test harness can shorten them.
+let TOAST_HOLD_MS = 2400;
+let TOAST_GAP_MS = 220;
 let toastQueue = [];
 let toastShowTimer = null;
 let toastHideTimer = null;
 let toastBusy = false;
 
-function showToast(message, type){
-  toastQueue.push({ message, type: TOAST_STYLES[type] ? type : 'success' });
+// `key` groups toasts about the same thing. A new toast replaces any PENDING one with the same key,
+// so a burst of repeated actions (e.g. locking six dishes) shows the message being displayed plus the
+// latest, instead of queueing six stale messages that would take ~15 s to drain. Toasts with
+// different keys (or none) are still all shown, in order.
+function showToast(message, type, key){
+  if(key) toastQueue = toastQueue.filter(q => q.key !== key);
+  toastQueue.push({ message, key, type: TOAST_STYLES[type] ? type : 'success' });
   if(!toastBusy) processToastQueue();
 }
 
@@ -194,12 +218,12 @@ function processToastQueue(){
     // Check the queue again right here (not back when this toast started)
     // so a backlog that built up *during* this toast's display still gets
     // a shorter hand-off instead of always waiting the full hold time.
-    const closeGap = toastQueue.length > 0 ? 120 : 220;
+    const closeGap = toastQueue.length > 0 ? Math.round(TOAST_GAP_MS / 2) : TOAST_GAP_MS;
     toastHideTimer = setTimeout(()=>{
       el.classList.add('hidden');
       processToastQueue(); // show the next queued toast, if any
     }, closeGap);
-  }, 2400);
+  }, TOAST_HOLD_MS);
 }
 
 // ---------------- PILL SELECTORS (single-select groups) ----------------
@@ -234,6 +258,8 @@ function wirePillGroup(containerId, onSelect){
   });
 }
 wirePillGroup('dietFilter', val => state.diet = val);
+wirePillGroup('regionFilter', val => state.region = val);
+wirePillGroup('snackFilter', val => state.snackMode = val);
 wirePillGroup('effortFilter', val => state.maxEffort = parseInt(val, 10));
 wirePillGroup('portionFilter', val => state.portion = parseInt(val, 10));
 
@@ -251,15 +277,17 @@ document.getElementById('lightMealsOnly').addEventListener('change', e=>{
   state.lightOnly = e.target.checked;
 });
 
-['breakfast','lunch','dinner'].forEach(meal=>{
+['breakfast','lunch','snack','dinner'].forEach(meal=>{
   document.getElementById(meal + 'Time').addEventListener('change', e=>{
     state.times[meal] = e.target.value;
   });
 });
 
 document.getElementById('resetPreferencesBtn').addEventListener('click', ()=>{
-  state = { diet:"all", maxEffort:3, portion:2, quickOnly:false, lightOnly:false, budgetPicks:false, times:{breakfast:"08:00", lunch:"13:00", dinner:"20:00"} };
+  state = { diet:"all", region:"all", maxEffort:3, portion:2, quickOnly:false, lightOnly:false, budgetPicks:false, snackMode:"off", times:{ ...DEFAULT_TIMES } };
   setPillGroupValue('dietFilter', 'all');
+  setPillGroupValue('regionFilter', 'all');
+  setPillGroupValue('snackFilter', 'off');
   setPillGroupValue('effortFilter', '3');
   setPillGroupValue('portionFilter', '2');
   document.getElementById('quickTimeOnly').checked = false;
@@ -267,6 +295,7 @@ document.getElementById('resetPreferencesBtn').addEventListener('click', ()=>{
   setBudgetPicksValue(false);
   document.getElementById('breakfastTime').value = "08:00";
   document.getElementById('lunchTime').value = "13:00";
+  document.getElementById('snackTime').value = "17:30";
   document.getElementById('dinnerTime').value = "20:00";
   showToast(t('toastPrefsReset'), "info");
 });
@@ -305,13 +334,24 @@ function costIndex(dish){
   return (dish.effort * 3) + (dish.time / 10) + ingredientCount + categoryCost;
 }
 
+// "Snacks & street food" = savoury; "Sweets" = sweet; "Mix" = both.
+function snackKindAllowed(d){
+  if(state.snackMode === 'sweet') return d.kind === 'sweet';
+  if(state.snackMode === 'savoury') return d.kind !== 'sweet';
+  return true;
+}
+
 function filteredPool(meal){
   let pool = DISHES.filter(d=>
     d.meal===meal &&
     (state.diet==='all' || d.category===state.diet) &&
+    // 'pan' dishes (everyday / pan-Indian / Indo-Chinese) belong to no single region, so they
+    // only appear under "All India".
+    (state.region==='all' || d.region===state.region) &&
+    (d.meal !== 'snack' || snackKindAllowed(d)) &&
     d.effort <= state.maxEffort &&
     (!state.quickOnly || d.time<=20) &&
-    (!state.lightOnly || d.calories<300) &&
+    (!state.lightOnly || d.calories <= LIGHT_LIMIT[d.meal]) &&
     !excludedDishes.has(d.name)
   );
   if(state.budgetPicks && pool.length > 1){
@@ -321,39 +361,64 @@ function filteredPool(meal){
   return pool;
 }
 
-function pickWeek(pool, prevWeekPicks){
-  if(pool.length===0) return null;
-  let candidates = shuffle(pool);
-  let avoiding = candidates.filter(d=>!prevWeekPicks.includes(d.name));
-  let usable = avoiding.length>=7 ? avoiding : candidates;
+// The meals a plan can contain, in the order they're eaten. The evening snack is optional.
+const MEAL_ORDER = ['breakfast', 'lunch', 'snack', 'dinner'];
+function snackOn(){ return !!state.snackMode && state.snackMode !== 'off'; }
+function activeMeals(){ return snackOn() ? MEAL_ORDER : ['breakfast', 'lunch', 'dinner']; }
+function mealsOf(day){ return MEAL_ORDER.filter(m => day && day[m]); }
+function lockedCount(weeks){
+  return (weeks || []).reduce((n, week) => n + week.reduce((k, day) => k + Object.keys(day.locked || {}).filter(m => day.locked[m] && day[m]).length, 0), 0);
+}
 
-  const picks = [];
-  const used = new Set();
-  let cursor = shuffle(usable);
-  let idx = 0;
-  while(picks.length<7){
-    if(idx>=cursor.length){ cursor = shuffle(pool); idx = 0; }
-    const d = cursor[idx];
-    if(!used.has(d.name) || pool.length<7){
-      picks.push(d);
-      used.add(d.name);
+// Picks 7 dishes (Mon-Sun) for one meal in one week.
+// `locked` is an array of 7: a dish to keep in that exact slot, or null for a free slot.
+// Free slots are filled around the locked ones without repeating a dish within the week
+// (repeats are only allowed when the pool is too small, which generateSchedule warns about).
+function pickWeek(pool, prevWeekPicks, locked){
+  locked = locked || new Array(7).fill(null);
+  const freeCount = locked.filter(x => !x).length;
+  if(pool.length === 0 && freeCount > 0) return null;
+  const lockedNames = new Set(locked.filter(Boolean).map(d => d.name));
+  const candidates = shuffle(pool.filter(d => !lockedNames.has(d.name)));
+  const fresh = candidates.filter(d => !prevWeekPicks.includes(d.name));
+  const ordered = fresh.length >= freeCount ? fresh : candidates;   // prefer not repeating last week
+
+  const picks = locked.slice();
+  const used = new Set(lockedNames);
+  let cursor = 0;
+  for(let i = 0; i < 7; i++){
+    if(picks[i]) continue;
+    while(cursor < ordered.length && used.has(ordered[cursor].name)) cursor++;
+    let d;
+    if(cursor < ordered.length) d = ordered[cursor++];
+    else {                                                            // pool exhausted: allow a repeat
+      const base = candidates.length ? candidates : pool;
+      d = base[Math.floor(Math.random() * base.length)];
     }
-    idx++;
-    if(idx>500) break;
+    picks[i] = d;
+    used.add(d.name);
   }
   return picks;
 }
 
 function generateSchedule(){
-  const meals = ["breakfast","lunch","dinner"];
+  const meals = activeMeals();
+  const old = lastWeeks;     // locks live on the plan currently on screen
+  // A locked slot keeps its dish even if filters have changed since: locking is an explicit choice.
+  const lockedAt = (w, i, m) => {
+    const day = old && old[w] && old[w][i];
+    return (day && day.locked && day.locked[m] && day[m]) ? day[m] : null;
+  };
+  const hasFreeSlot = (m) => { for(let w = 0; w < 4; w++) for(let i = 0; i < 7; i++) if(!lockedAt(w, i, m)) return true; return false; };
+
   const pools = {};
-  let insufficient = [];
-  meals.forEach(m=>{
+  const insufficient = [];
+  meals.forEach(m => {
     pools[m] = filteredPool(m);
-    if(pools[m].length < 7) insufficient.push(`${m} (${pools[m].length} dish${pools[m].length===1?'':'es'})`);
+    if(pools[m].length < 7) insufficient.push(`${m} (${pools[m].length} dish${pools[m].length === 1 ? '' : 'es'})`);
   });
 
-  if(pools.breakfast.length===0 || pools.lunch.length===0 || pools.dinner.length===0){
+  if(meals.some(m => pools[m].length === 0 && hasFreeSlot(m))){
     document.getElementById('scheduleOutput').innerHTML =
       `<div class="empty-state">${t('toastNoMatch')}</div>`;
     document.getElementById('floatingActionBar').classList.add('hidden');
@@ -362,25 +427,32 @@ function generateSchedule(){
   }
 
   const weeks = [];
-  let prevPicks = {breakfast:[], lunch:[], dinner:[]};
-  for(let w=0; w<4; w++){
+  const prevPicks = {};
+  meals.forEach(m => { prevPicks[m] = []; });
+  let kept = 0;
+  for(let w = 0; w < 4; w++){
     const weekMeals = {};
-    meals.forEach(m=>{
-      const picks = pickWeek(pools[m], prevPicks[m]);
+    meals.forEach(m => {
+      const picks = pickWeek(pools[m], prevPicks[m], DAY_NAMES.map((_, i) => lockedAt(w, i, m)));
       weekMeals[m] = picks;
-      prevPicks[m] = picks.map(d=>d.name);
+      prevPicks[m] = picks.map(d => d.name);
     });
-    const days = DAY_NAMES.map((dayName, i)=>({
-      day: dayName,
-      breakfast: weekMeals.breakfast[i],
-      lunch: weekMeals.lunch[i],
-      dinner: weekMeals.dinner[i],
+    weeks.push(DAY_NAMES.map((dayName, i) => {
+      const day = { day: dayName };
+      const lockMap = {};
+      meals.forEach(m => {
+        day[m] = weekMeals[m][i];
+        if(lockedAt(w, i, m)){ lockMap[m] = true; kept++; }
+      });
+      if(Object.keys(lockMap).length) day.locked = lockMap;
+      return day;
     }));
-    weeks.push(days);
   }
 
   if(insufficient.length){
     showToast("Heads up: limited dishes for " + insufficient.join(", ") + " — some repeats may occur", "error");
+  } else if(kept){
+    showToast(t('toastKept').replace('{n}', kept), "success");
   } else {
     showToast(t('toastScheduleGenerated'), "success");
   }
@@ -388,7 +460,22 @@ function generateSchedule(){
 }
 
 // ---------------- RENDERING ----------------
-function dishRowHTML(label, dish, mealKey, currentMeal){
+// Swap + Lock controls for one slot. Lock is a TOGGLE with a stable accessible name and
+// aria-pressed (a label that also flipped to "Unlock" would double-announce the state).
+function slotActionsHTML(slot){
+  if(!slot) return '';
+  const meal = CURRENT_MEAL_LABELS[slot.m];
+  const day = translatedDayName(slot.day);
+  const at = `data-w="${slot.w}" data-d="${slot.d}" data-m="${slot.m}"`;
+  const swapLabel = t('swapAria').replace('{meal}', meal).replace('{day}', day);
+  const lockLabel = t('lockAria').replace('{meal}', meal).replace('{day}', day);
+  return `<div class="slot-actions">
+        <button type="button" class="slot-btn" data-action="swap" ${at} aria-label="${swapLabel}" title="${swapLabel}"${slot.locked ? ' disabled' : ''}><span aria-hidden="true">🔄</span> ${t('swapBtn')}</button>
+        <button type="button" class="slot-btn lock-btn${slot.locked ? ' on' : ''}" data-action="lock" ${at} aria-pressed="${slot.locked ? 'true' : 'false'}" aria-label="${lockLabel}" title="${lockLabel}"><span aria-hidden="true">🔒</span> ${t('lockBtn')}</button>
+      </div>`;
+}
+
+function dishRowHTML(label, dish, mealKey, currentMeal, slot){
   if(!dish) return '';
   const isNow = mealKey && mealKey===currentMeal;
   const ingredientsPreview = (!dish.readymade && dish.ingredients && dish.ingredients.length)
@@ -403,7 +490,7 @@ function dishRowHTML(label, dish, mealKey, currentMeal){
          <a class="buy-btn ingredients" href="${shopLinkIngredients(dish)}" target="_blank" rel="noopener sponsored">${t('ingredientsBtn')}</a>
        </div>`;
   return `
-    <div class="meal-row${isNow ? ' current':''}">
+    <div class="meal-row${isNow ? ' current':''}${slot && slot.locked ? ' is-locked':''}">
       <div class="meal-top">
         <div class="meal-icon">${label}</div>
         <div class="meal-main">
@@ -411,14 +498,16 @@ function dishRowHTML(label, dish, mealKey, currentMeal){
           <div class="meal-meta">
             ${dish.readymade ? `<span class="tag readymade">${t('readymadeTag')}</span>` : ''}
             <span class="tag ${dish.category}">${CAT_LABEL[dish.category]}</span>
+            ${(dish.cuisine && dish.cuisine !== 'Pan-Indian') ? `<span class="tag cuisine">${cuisineLabel(dish.cuisine)}</span>` : ''}
             <span class="peppers">${PEPPER[dish.effort]}</span>
             <span class="time-badge">⏱ ${dish.time} min</span>
-            <span class="cal-badge">🔥 ${dish.calories} kcal</span>
+            <span class="cal-badge"${kcalTitleAttr(dish)}>🔥 ~${dish.calories} kcal</span>
           </div>
           ${ingredientsPreview}
         </div>
       </div>
       ${buyRow}
+      ${slotActionsHTML(slot)}
     </div>`;
 }
 
@@ -436,9 +525,9 @@ function renderTodayCard(weeks){
         <p class="eyebrow">${t('todayEyebrow')} &middot; ${translatedDayName(today.day)}</p>
         <span class="today-date">${dateStr}</span>
       </div>
-      ${dishRowHTML(CURRENT_MEAL_LABELS.breakfast, today.breakfast, 'breakfast', info.currentMeal)}
-      ${dishRowHTML(CURRENT_MEAL_LABELS.lunch, today.lunch, 'lunch', info.currentMeal)}
-      ${dishRowHTML(CURRENT_MEAL_LABELS.dinner, today.dinner, 'dinner', info.currentMeal)}
+      ${mealsOf(today).map(m => dishRowHTML(CURRENT_MEAL_LABELS[m], today[m], m,
+          (today.snack && info.now.getHours() >= 16 && info.now.getHours() < 19) ? 'snack' : info.currentMeal,
+          { w: info.weekIndex, d: info.dayIndex, m, day: today.day, locked: !!(today.locked && today.locked[m]) })).join('')}
     </div>`;
 }
 
@@ -452,28 +541,93 @@ function renderSchedule(weeks){
       const isToday = wi===info.weekIndex && di===info.dayIndex;
       html += `<div class="day-card${isToday ? ' is-today':''}">
         <div class="day-title"${isToday ? ` data-today-tag=" ${t('todayTag')}"` : ''}>${translatedDayName(d.day)}</div>
-        ${dishRowHTML(CURRENT_MEAL_LABELS.breakfast, d.breakfast)}
-        ${dishRowHTML(CURRENT_MEAL_LABELS.lunch, d.lunch)}
-        ${dishRowHTML(CURRENT_MEAL_LABELS.dinner, d.dinner)}
+        ${mealsOf(d).map(m => dishRowHTML(CURRENT_MEAL_LABELS[m], d[m], null, null,
+            { w: wi, d: di, m, day: d.day, locked: !!(d.locked && d.locked[m]) })).join('')}
       </div>`;
     });
   });
   out.innerHTML = html;
   document.getElementById('floatingActionBar').classList.remove('hidden');
   renderTodayCard(weeks);
+  updateLockSummary();
 }
 
 function snapshotState(){
   // Plain, JSON-safe copy of state (Sets/etc. would break JSON.stringify).
   return {
-    diet: state.diet, maxEffort: state.maxEffort, portion: state.portion,
-    quickOnly: state.quickOnly, lightOnly: state.lightOnly, budgetPicks: state.budgetPicks, times: { ...state.times },
+    diet: state.diet, region: state.region, maxEffort: state.maxEffort, portion: state.portion,
+    quickOnly: state.quickOnly, lightOnly: state.lightOnly, snackMode: state.snackMode, budgetPicks: state.budgetPicks, times: { ...state.times },
   };
 }
 
 function autoSaveLastPlan(){
   storageSet(STORE.LAST_PLAN, { weeks: lastWeeks, filters: snapshotState(), savedAt: Date.now() });
 }
+
+// ---------------- SWAP / LOCK ----------------
+function swapSlot(w, d, m){
+  const day = lastWeeks && lastWeeks[w] && lastWeeks[w][d];
+  if(!day || !day[m]) return false;
+  if(day.locked && day.locked[m]){ showToast(t('toastSlotLocked'), 'info', 'slot'); return false; }
+  // Another dish for this meal that fits the current filters and isn't already used that week.
+  const usedThisWeek = new Set(lastWeeks[w].map(x => x[m] && x[m].name).filter(Boolean));
+  const candidates = filteredPool(m).filter(x => !usedThisWeek.has(x.name));
+  if(candidates.length === 0){ showToast(t('toastNoSwap'), 'info', 'slot'); return false; }
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  day[m] = pick;
+  autoSaveLastPlan();
+  renderSchedule(lastWeeks);
+  showToast(t('toastSwapped').replace('{dish}', pick.name), 'success', 'slot');
+  return true;
+}
+
+function toggleLock(w, d, m){
+  const day = lastWeeks && lastWeeks[w] && lastWeeks[w][d];
+  if(!day || !day[m]) return false;
+  // copy-on-write: day objects can be shared between restored plans, so never mutate the map in place
+  const map = Object.assign({}, day.locked);
+  const nowLocked = !map[m];
+  if(nowLocked) map[m] = true; else delete map[m];
+  if(Object.keys(map).length) day.locked = map; else delete day.locked;
+  autoSaveLastPlan();
+  renderSchedule(lastWeeks);
+  showToast(t(nowLocked ? 'toastLocked' : 'toastUnlocked'), 'info', 'slot');
+  return true;
+}
+
+function unlockAll(){
+  if(!lastWeeks) return;
+  lastWeeks.forEach(week => week.forEach(day => { delete day.locked; }));
+  autoSaveLastPlan();
+  renderSchedule(lastWeeks);
+  showToast(t('toastUnlockedAll'), 'info', 'slot');
+}
+
+function updateLockSummary(){
+  const btn = document.getElementById('unlockAllBtn');
+  const n = lockedCount(lastWeeks);
+  btn.classList.toggle('hidden', n === 0);
+  btn.textContent = t('unlockAll').replace('{n}', n);
+}
+
+// One delegated listener per container (the schedule and today card are re-rendered wholesale),
+// then focus goes back to the same control — otherwise a keyboard user would be thrown back to the
+// top of the page after every swap or lock.
+function onSlotAction(e){
+  const btn = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+  if(!btn || btn.disabled) return;
+  const { action, w, d, m } = btn.dataset;
+  const [wi, di] = [parseInt(w, 10), parseInt(d, 10)];
+  const container = e.currentTarget;
+  const done = action === 'swap' ? swapSlot(wi, di, m) : (action === 'lock' ? toggleLock(wi, di, m) : false);
+  if(done){
+    const again = container.querySelector(`[data-action="${action}"][data-w="${w}"][data-d="${d}"][data-m="${m}"]`);
+    if(again && again.focus) again.focus();
+  }
+}
+document.getElementById('scheduleOutput').addEventListener('click', onSlotAction);
+document.getElementById('todaySlot').addEventListener('click', onSlotAction);
+document.getElementById('unlockAllBtn').addEventListener('click', unlockAll);
 
 document.getElementById('generateBtn').addEventListener('click', ()=>{
   const weeks = generateSchedule();
@@ -490,6 +644,7 @@ document.getElementById('clearSavedPlanBtn').addEventListener('click', ()=>{
   document.getElementById('scheduleOutput').innerHTML = emptyStateHTML();
   document.getElementById('todaySlot').innerHTML = '';
   document.getElementById('floatingActionBar').classList.add('hidden');
+  updateLockSummary();
   showToast(t('toastSavedPlanCleared'), "info");
 });
 
@@ -568,7 +723,7 @@ function aggregateGroceries(weeks, portion){
   const totals = {}; // name -> { qty, unit }
   weeks.forEach(days=>{
     days.forEach(d=>{
-      ['breakfast','lunch','dinner'].forEach(m=>{
+      mealsOf(d).forEach(m=>{
         const dish = d[m];
         if(!dish || !dish.ingredients) return;
         dish.ingredients.forEach(ing=>{
@@ -677,7 +832,7 @@ function generatePrepList(weeks){
   const week = weeks[info.weekIndex] || weeks[0];
   const freq = {}; // ingredient name -> count of meals using it this week
   week.forEach(d=>{
-    ['breakfast','lunch','dinner'].forEach(m=>{
+    mealsOf(d).forEach(m=>{
       const dish = d[m];
       if(!dish || dish.readymade || !dish.ingredients) return;
       dish.ingredients.forEach(ing=>{
@@ -697,7 +852,7 @@ function generatePrepList(weeks){
 
   const hasEggs = 'Eggs' in freq;
   const hasRice = Object.keys(freq).some(k => /rice/i.test(k));
-  const hasNonVegProtein = week.some(d => ['breakfast','lunch','dinner'].some(m => d[m] && d[m].category==='non-veg' && !d[m].readymade));
+  const hasNonVegProtein = week.some(d => mealsOf(d).some(m => d[m] && d[m].category==='non-veg' && !d[m].readymade));
 
   if(hasRice) items.push({ title:"Batch-cook rice", note:"Cook a big pot and refrigerate in portions — reheats in 2 minutes for any meal." });
   if(hasNonVegProtein) items.push({ title:"Marinate proteins ahead", note:"Marinate chicken/fish/mutton for the week's curries and freeze in meal-size bags." });
@@ -727,7 +882,7 @@ document.getElementById('openPrepBtn').addEventListener('click', renderPrepList)
 // Estimated calories only (see costIndex() above for the same caveat on
 // "Budget picks" — no real nutrition database backs this app).
 function dayTotalCalories(day){
-  return ['breakfast','lunch','dinner'].reduce((sum, m) => sum + (day[m] ? day[m].calories : 0), 0);
+  return mealsOf(day).reduce((sum, m) => sum + day[m].calories, 0);
 }
 
 function renderNutritionSummary(weeks){
@@ -777,9 +932,7 @@ document.getElementById('shareWhatsAppBtn').addEventListener('click', ()=>{
   const lines = [
     t('waTitle'),
     t('waPlanOf').replace('{day}', translatedDayName(today.day)),
-    `🍳 ${CURRENT_MEAL_LABELS.breakfast}: ${today.breakfast ? today.breakfast.name : '-'}`,
-    `🍛 ${CURRENT_MEAL_LABELS.lunch}: ${today.lunch ? today.lunch.name : '-'}`,
-    `🍲 ${CURRENT_MEAL_LABELS.dinner}: ${today.dinner ? today.dinner.name : '-'}`,
+    ...mealsOf(today).map(m => `${MEAL_EMOJI[m]} ${CURRENT_MEAL_LABELS[m]}: ${today[m].name}`),
   ];
   const url = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
   window.open(url, "_blank", "noopener");
@@ -823,7 +976,7 @@ function buildICS(weeks, reminderOffset){
     const eventDate = new Date(startDate);
     eventDate.setDate(startDate.getDate() + i);
 
-    ['breakfast','lunch','dinner'].forEach(meal=>{
+    mealsOf(day).forEach(meal=>{
       const dish = day[meal];
       if(!dish) return;
       const timeStr = state.times[meal];
@@ -935,7 +1088,8 @@ document.getElementById('dishSearchInput').addEventListener('input', (e)=>{
     // Matches on the dish name OR its ingredient list, so searching an
     // ingredient (e.g. "paneer") finds every dish that uses it, not just
     // dishes literally named that.
-    const haystack = ((nameEl ? nameEl.textContent : '') + ' ' + (ingredientsEl ? ingredientsEl.textContent : '')).toLowerCase();
+    const cuisineEl = r.querySelector('.tag.cuisine');
+    const haystack = ((nameEl ? nameEl.textContent : '') + ' ' + (ingredientsEl ? ingredientsEl.textContent : '') + ' ' + (cuisineEl ? cuisineEl.textContent : '')).toLowerCase();
     const isMatch = haystack.includes(q);
     r.classList.toggle('search-match', isMatch);
     r.classList.toggle('search-dim', !isMatch);
@@ -1126,7 +1280,7 @@ function renderMyPlansList(){
     btn.addEventListener('click', ()=>{
       const plan = storageGet(STORE.MY_PLANS, [])[parseInt(btn.dataset.index, 10)];
       if(!plan) return;
-      lastWeeks = plan.weeks;
+      lastWeeks = refreshWeeks(plan.weeks);
       renderSchedule(lastWeeks);
       autoSaveLastPlan();
       closeModal('myPlansModal');
@@ -1224,7 +1378,7 @@ document.getElementById('importBackupFile').addEventListener('change', (e)=>{
     excludedDishes = new Set(Array.isArray(d.excludedDishes) ? d.excludedDishes : []);
     applyTheme(d.theme || 'teal', d.customColor || '#E7A72C');
     if(d.lastPlan && d.lastPlan.weeks){
-      lastWeeks = d.lastPlan.weeks;
+      lastWeeks = refreshWeeks(d.lastPlan.weeks);
       renderSchedule(lastWeeks);
     }
     renderMyPlansList();
@@ -1238,8 +1392,8 @@ document.getElementById('importBackupFile').addEventListener('change', (e)=>{
 // ---------------- EXCLUDED DISHES ----------------
 function renderExcludedList(){
   const content = document.getElementById('excludedListContent');
-  const meals = ['breakfast', 'lunch', 'dinner'];
-  const mealLabel = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };
+  const meals = MEAL_ORDER;
+  const mealLabel = CURRENT_MEAL_LABELS;
   let html = '';
   meals.forEach(meal=>{
     const dishes = DISHES.filter(d => d.meal === meal);
@@ -1296,14 +1450,19 @@ document.getElementById('copyLinkBtn').addEventListener('click', ()=>{
   const saved = storageGet(STORE.LAST_PLAN, null);
   if(saved && saved.weeks && saved.filters){
     state.diet = saved.filters.diet;
+    // Plans saved before the regional filter existed have no `region` — treat as "All India".
+    state.region = saved.filters.region || 'all';
     state.maxEffort = saved.filters.maxEffort;
     state.portion = saved.filters.portion;
     state.quickOnly = saved.filters.quickOnly;
     state.lightOnly = saved.filters.lightOnly || false;
     state.budgetPicks = saved.filters.budgetPicks || false;
-    state.times = saved.filters.times || state.times;
+    state.times = Object.assign({}, DEFAULT_TIMES, saved.filters.times);   // older plans have no snack time
+    state.snackMode = saved.filters.snackMode || 'off';
 
     setPillGroupValue('dietFilter', state.diet);
+    setPillGroupValue('regionFilter', state.region);
+    setPillGroupValue('snackFilter', state.snackMode);
     setPillGroupValue('effortFilter', String(state.maxEffort));
     setPillGroupValue('portionFilter', String(state.portion));
     document.getElementById('quickTimeOnly').checked = state.quickOnly;
@@ -1311,9 +1470,10 @@ document.getElementById('copyLinkBtn').addEventListener('click', ()=>{
     setBudgetPicksValue(state.budgetPicks);
     document.getElementById('breakfastTime').value = state.times.breakfast;
     document.getElementById('lunchTime').value = state.times.lunch;
+    document.getElementById('snackTime').value = state.times.snack;
     document.getElementById('dinnerTime').value = state.times.dinner;
 
-    lastWeeks = saved.weeks;
+    lastWeeks = refreshWeeks(saved.weeks);   // re-link to the CURRENT menu (estimates, cuisine, ingredients)
     renderSchedule(lastWeeks);
     showToast(t('toastRestored'), "info");
   }

@@ -25,7 +25,7 @@ const TRANSLATIONS = {
     familyScale: "Family Serving Scale", onePerson: "1 Person", twoPeople: "2 People", familyFour: "Family (4)",
     mealHours: "Meal Hours (For Calendar Export)", resetDefaults: "↺ Reset to defaults",
     breakfastLabel: "Breakfast", lunchLabel: "Lunch", dinnerLabel: "Dinner",
-    quickOnly: "⏱ Quick only (≤20 min)", lightOnly: "🔥 Light meals only (<300 kcal, estimated)",
+    quickOnly: "⏱ Quick only (≤20 min)", lightOnly: "🔥 Light meals only (est. ≤350 kcal breakfast · ≤500 lunch & dinner)",
     budgetPicks: "💰 Budget picks (cheaper half of matching dishes)",
     generateBtn: "Generate Month Schedule",
     searchLabel: "Find a dish in your plan", searchPlaceholder: "Find a dish in your plan", todayBtn: "📍 Today",
@@ -36,7 +36,7 @@ const TRANSLATIONS = {
     copyShareBtn: "📤 Share / Copy", doneBtn: "Done",
     prepTitle: "Sunday 45-Min Power Prep", prepSub: "Spend 45 minutes on Sunday to reduce weekday cooking effort to under 15 minutes.",
     readyWeekBtn: "Ready for the Week",
-    nutritionTitle: "Nutrition Summary", nutritionSub: "Estimated calories only — there's no real nutrition database behind this app, so treat these as rough ballparks for planning, not a dietary tool.",
+    nutritionTitle: "Nutrition Summary", nutritionSub: "Estimated per serving from each dish's ingredient quantities plus an assumed amount of cooking fat. This is not a certified food database — treat the numbers as planning ballparks, not a dietary tool.",
     myPlansTitle: "My Plans", myPlansSub: "Save your current month so you can come back to it later, even after generating a new one.",
     savePlanBtn: "💾 Save current plan",
     backupLabel: "Moving to a new phone, or just want a safety copy? Back up everything (saved plans, excluded dishes, theme) to one file.",
@@ -74,6 +74,12 @@ const TRANSLATIONS = {
     toastLinkCopied: "Link copied to clipboard!",
     toastRestored: "Restored your last plan", toastOnline: "Back online", toastOffline: "You're offline — showing your last saved plan",
     searchNoMatch: "No dishes match \"{q}\" in your current plan.",
+    regionLabel: "Regional Cuisine", regionAll: "🗺️ All India", regionNorth: "🏔️ North", regionWest: "🏜️ West", regionEast: "🌾 East & North-East", regionSouth: "🌴 South",
+    kcalTitle: "≈ {total} kcal per serving ({ing} from ingredients + {fat} assumed cooking fat)", kcalTitleReady: "≈ {total} kcal for a typical ready-made serving (a fixed estimate)",
+    swapBtn: "Swap", lockBtn: "Lock", swapAria: "Swap {meal} on {day}", lockAria: "Lock {meal} on {day}", unlockAll: "🔓 Unlock all ({n} locked)",
+    toastSwapped: "Swapped to {dish}", toastNoSwap: "No other dish fits your current filters for this meal this week", toastSlotLocked: "This slot is locked — unlock it first to swap",
+    toastLocked: "Locked — regenerating will keep this dish", toastUnlocked: "Unlocked", toastUnlockedAll: "All dishes unlocked", toastKept: "4-week schedule generated! {n} locked dish(es) kept",
+    snackLabel: "Evening Snack", snackOff: "🚫 None", snackSavoury: "🌶️ Snacks & street food", snackSweet: "🍮 Sweets", snackMix: "🍽️ Mix of both", snackTimeLabel: "Snack",
   },
 
   hi: {
@@ -89,7 +95,7 @@ const TRANSLATIONS = {
     familyScale: "परिवार का आकार", onePerson: "1 व्यक्ति", twoPeople: "2 लोग", familyFour: "परिवार (4)",
     mealHours: "भोजन का समय (कैलेंडर के लिए)", resetDefaults: "↺ डिफ़ॉल्ट पर लौटें",
     breakfastLabel: "नाश्ता", lunchLabel: "दोपहर का खाना", dinnerLabel: "रात का खाना",
-    quickOnly: "⏱ केवल जल्दी वाले (≤20 मिनट)", lightOnly: "🔥 केवल हल्के भोजन (<300 kcal, अनुमानित)",
+    quickOnly: "⏱ केवल जल्दी वाले (≤20 मिनट)", lightOnly: "🔥 केवल हल्के भोजन (अनुमानित: नाश्ता ≤350 kcal · दोपहर व रात ≤500 kcal)",
     budgetPicks: "💰 किफ़ायती चुनाव (सस्ता आधा हिस्सा)",
     generateBtn: "महीने की अनुसूची बनाएं",
     searchLabel: "अपनी योजना में व्यंजन खोजें", searchPlaceholder: "अपनी योजना में व्यंजन खोजें", todayBtn: "📍 आज",
@@ -100,7 +106,7 @@ const TRANSLATIONS = {
     copyShareBtn: "📤 शेयर / कॉपी करें", doneBtn: "हो गया",
     prepTitle: "रविवार की 45 मिनट तैयारी", prepSub: "रविवार को 45 मिनट दें ताकि हफ्ते के दिनों में पकाना आसान हो जाए।",
     readyWeekBtn: "हफ्ते के लिए तैयार",
-    nutritionTitle: "पोषण सारांश", nutritionSub: "केवल अनुमानित कैलोरी — इस ऐप के पीछे कोई वास्तविक पोषण डेटाबेस नहीं है, इसे योजना बनाने के लिए मोटा अंदाज़ा ही मानें।",
+    nutritionTitle: "पोषण सारांश", nutritionSub: "हर व्यंजन की सामग्री की मात्रा और मान ली गई पकाने की चिकनाई के आधार पर प्रति सर्विंग का अनुमान। यह प्रमाणित खाद्य-डेटाबेस नहीं है — इन्हें योजना के लिए मोटा अंदाज़ा मानें, आहार-उपकरण नहीं।",
     myPlansTitle: "मेरी योजनाएं", myPlansSub: "अपनी वर्तमान महीने की योजना सहेजें ताकि बाद में वापस आ सकें, नई योजना बनाने के बाद भी।",
     savePlanBtn: "💾 वर्तमान योजना सहेजें",
     backupLabel: "नया फ़ोन ले रही हैं, या बस सुरक्षित कॉपी चाहती हैं? सब कुछ (सहेजी योजनाएं, हटाए गए व्यंजन, थीम) एक फ़ाइल में बैकअप करें।",
@@ -138,6 +144,12 @@ const TRANSLATIONS = {
     toastLinkCopied: "लिंक क्लिपबोर्ड पर कॉपी हुआ!",
     toastRestored: "आपकी पिछली योजना बहाल की गई", toastOnline: "वापस ऑनलाइन", toastOffline: "आप ऑफ़लाइन हैं — पिछली सहेजी योजना दिखाई जा रही है",
     searchNoMatch: "आपकी वर्तमान योजना में \"{q}\" से कोई व्यंजन नहीं मिला।",
+    regionLabel: "क्षेत्रीय व्यंजन", regionAll: "🗺️ पूरा भारत", regionNorth: "🏔️ उत्तर भारत", regionWest: "🏜️ पश्चिम भारत", regionEast: "🌾 पूर्व व पूर्वोत्तर", regionSouth: "🌴 दक्षिण भारत",
+    kcalTitle: "≈ {total} kcal प्रति सर्विंग (सामग्री से {ing} + मानी गई चिकनाई {fat})", kcalTitleReady: "≈ {total} kcal एक सामान्य रेडीमेड सर्विंग के लिए (तयशुदा अनुमान)",
+    swapBtn: "बदलें", lockBtn: "लॉक", swapAria: "{day} का {meal} बदलें", lockAria: "{day} का {meal} लॉक करें", unlockAll: "🔓 सब अनलॉक करें ({n} लॉक)",
+    toastSwapped: "{dish} से बदला गया", toastNoSwap: "इस हफ्ते इस भोजन के लिए आपके फ़िल्टर में कोई और व्यंजन नहीं है", toastSlotLocked: "यह स्लॉट लॉक है — बदलने से पहले अनलॉक करें",
+    toastLocked: "लॉक किया — नई अनुसूची में यह व्यंजन रहेगा", toastUnlocked: "अनलॉक किया", toastUnlockedAll: "सभी व्यंजन अनलॉक किए", toastKept: "4-सप्ताह की अनुसूची तैयार! {n} लॉक किए व्यंजन रखे गए",
+    snackLabel: "शाम का नाश्ता", snackOff: "🚫 नहीं", snackSavoury: "🌶️ चटपटे नाश्ते व स्ट्रीट फ़ूड", snackSweet: "🍮 मिठाई", snackMix: "🍽️ दोनों", snackTimeLabel: "शाम का नाश्ता",
   },
 
   ta: {
@@ -153,7 +165,7 @@ const TRANSLATIONS = {
     familyScale: "குடும்ப அளவு", onePerson: "1 நபர்", twoPeople: "2 பேர்", familyFour: "குடும்பம் (4)",
     mealHours: "உணவு நேரம் (காலெண்டருக்கு)", resetDefaults: "↺ இயல்புநிலைக்கு மீட்டமை",
     breakfastLabel: "காலை உணவு", lunchLabel: "மதிய உணவு", dinnerLabel: "இரவு உணவு",
-    quickOnly: "⏱ விரைவானவை மட்டும் (≤20 நிமி)", lightOnly: "🔥 இலேசான உணவுகள் மட்டும் (<300 kcal, மதிப்பீடு)",
+    quickOnly: "⏱ விரைவானவை மட்டும் (≤20 நிமி)", lightOnly: "🔥 இலேசான உணவுகள் மட்டும் (மதிப்பீடு: காலை ≤350 kcal · மதிய/இரவு ≤500 kcal)",
     budgetPicks: "💰 சிக்கன தேர்வுகள் (மலிவான பாதி)",
     generateBtn: "மாத அட்டவணையை உருவாக்கு",
     searchLabel: "உங்கள் திட்டத்தில் உணவைத் தேடு", searchPlaceholder: "உங்கள் திட்டத்தில் உணவைத் தேடு", todayBtn: "📍 இன்று",
@@ -164,7 +176,7 @@ const TRANSLATIONS = {
     copyShareBtn: "📤 பகிர் / நகலெடு", doneBtn: "முடிந்தது",
     prepTitle: "ஞாயிறு 45-நிமிட தயாரிப்பு", prepSub: "வார நாட்களில் சமையல் முயற்சியை குறைக்க ஞாயிறு அன்று 45 நிமிடம் செலவிடுங்கள்.",
     readyWeekBtn: "வாரத்திற்குத் தயார்",
-    nutritionTitle: "ஊட்டச்சத்து சுருக்கம்", nutritionSub: "மதிப்பிடப்பட்ட கலோரிகள் மட்டுமே — இந்த ஆப்பில் உண்மையான ஊட்டச்சத்து தரவுத்தளம் இல்லை; திட்டமிடலுக்கான தோராயமான மதிப்பாகவே கருதவும்.",
+    nutritionTitle: "ஊட்டச்சத்து சுருக்கம்", nutritionSub: "ஒவ்வொரு உணவின் பொருட்களின் அளவு மற்றும் கருதப்பட்ட சமையல் கொழுப்பின் அடிப்படையில் ஒரு பரிமாறலுக்கான மதிப்பீடு. இது சான்றளிக்கப்பட்ட உணவுத் தரவுத்தளம் அல்ல — திட்டமிடலுக்கான தோராயமான மதிப்பாகவே கருதவும்.",
     myPlansTitle: "எனது திட்டங்கள்", myPlansSub: "புதிய திட்டம் உருவாக்கிய பின்னும் திரும்பி வர, உங்கள் தற்போதைய மாத திட்டத்தைச் சேமிக்கவும்.",
     savePlanBtn: "💾 தற்போதைய திட்டத்தைச் சேமி",
     backupLabel: "புதிய போனுக்கு மாறுகிறீர்களா, அல்லது பாதுகாப்பு நகல் வேண்டுமா? எல்லாவற்றையும் (சேமித்த திட்டங்கள், விலக்கப்பட்ட உணவுகள், தீம்) ஒரு கோப்பாக காப்புப் பிரதி எடுக்கவும்.",
@@ -202,6 +214,12 @@ const TRANSLATIONS = {
     toastLinkCopied: "இணைப்பு கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது!",
     toastRestored: "உங்கள் கடைசி திட்டம் மீட்டெடுக்கப்பட்டது", toastOnline: "மீண்டும் ஆன்லைனில்", toastOffline: "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள் — கடைசி சேமித்த திட்டம் காட்டப்படுகிறது",
     searchNoMatch: "உங்கள் தற்போதைய திட்டத்தில் \"{q}\" உடன் பொருந்தும் உணவு இல்லை.",
+    regionLabel: "பிராந்திய உணவு", regionAll: "🗺️ முழு இந்தியா", regionNorth: "🏔️ வட இந்தியா", regionWest: "🏜️ மேற்கு இந்தியா", regionEast: "🌾 கிழக்கு & வடகிழக்கு", regionSouth: "🌴 தென்னிந்தியா",
+    kcalTitle: "≈ {total} kcal ஒரு பரிமாறலுக்கு (பொருட்களிலிருந்து {ing} + கருதப்பட்ட கொழுப்பு {fat})", kcalTitleReady: "≈ {total} kcal ஒரு வழக்கமான ரெடிமேட் பரிமாறலுக்கு (நிலையான மதிப்பீடு)",
+    swapBtn: "மாற்று", lockBtn: "பூட்டு", swapAria: "{day} {meal} மாற்று", lockAria: "{day} {meal} பூட்டு", unlockAll: "🔓 அனைத்தையும் திற ({n} பூட்டப்பட்டவை)",
+    toastSwapped: "{dish} க்கு மாற்றப்பட்டது", toastNoSwap: "இந்த வாரம் இந்த உணவுக்கு உங்கள் வடிகட்டிகளுக்குப் பொருந்தும் வேறு உணவு இல்லை", toastSlotLocked: "இந்த இடம் பூட்டப்பட்டுள்ளது — மாற்ற முதலில் திறக்கவும்",
+    toastLocked: "பூட்டப்பட்டது — மீண்டும் உருவாக்கினாலும் இந்த உணவு இருக்கும்", toastUnlocked: "திறக்கப்பட்டது", toastUnlockedAll: "அனைத்தும் திறக்கப்பட்டன", toastKept: "4-வார அட்டவணை தயார்! பூட்டப்பட்ட {n} உணவுகள் வைக்கப்பட்டன",
+    snackLabel: "மாலை சிற்றுண்டி", snackOff: "🚫 வேண்டாம்", snackSavoury: "🌶️ சிற்றுண்டி & தெருவோர உணவு", snackSweet: "🍮 இனிப்புகள்", snackMix: "🍽️ இரண்டும்", snackTimeLabel: "மாலை சிற்றுண்டி",
   },
 };
 
@@ -213,12 +231,28 @@ const DAY_NAMES_I18N = {
   ta: ["திங்கள்","செவ்வாய்","புதன்","வியாழன்","வெள்ளி","சனி","ஞாயிறு"],
 };
 const MEAL_LABELS_I18N = {
-  en: { breakfast:"Breakfast", lunch:"Lunch", dinner:"Dinner" },
-  hi: { breakfast:"नाश्ता", lunch:"दोपहर का खाना", dinner:"रात का खाना" },
-  ta: { breakfast:"காலை உணவு", lunch:"மதிய உணவு", dinner:"இரவு உணவு" },
+  en: { breakfast:"Breakfast", lunch:"Lunch", snack:"Evening Snack", dinner:"Dinner" },
+  hi: { breakfast:"नाश्ता", lunch:"दोपहर का खाना", snack:"शाम का नाश्ता", dinner:"रात का खाना" },
+  ta: { breakfast:"காலை உணவு", lunch:"மதிய உணவு", snack:"மாலை சிற்றுண்டி", dinner:"இரவு உணவு" },
 };
 const CAT_LABEL_I18N = {
   en: { "veg":"Veg", "non-veg":"Non-veg", "south-indian":"South Indian" },
   hi: { "veg":"शाकाहारी", "non-veg":"मांसाहारी", "south-indian":"दक्षिण भारतीय" },
   ta: { "veg":"சைவம்", "non-veg":"அசைவம்", "south-indian":"தென்னிந்தியம்" },
+};
+
+// Cuisine names shown as a small tag on each dish. Wording is a best effort and — like all
+// Hindi/Tamil text in this app — has not been reviewed by a native speaker.
+const CUISINE_LABEL_I18N = {
+  en: {},   // English falls back to the cuisine id itself
+  hi: { "Punjabi":"पंजाबी", "North Indian":"उत्तर भारतीय", "Kashmiri":"कश्मीरी", "Himachali":"हिमाचली", "Awadhi":"अवधी",
+        "Gujarati":"गुजराती", "Rajasthani":"राजस्थानी", "Maharashtrian":"महाराष्ट्रीयन", "Goan":"गोवन",
+        "Bengali":"बंगाली", "Odia":"ओड़िया", "Assamese":"असमिया", "Bihari":"बिहारी",
+        "Tamil":"तमिल", "Chettinad":"चेट्टीनाड", "Kerala":"केरल", "Karnataka":"कर्नाटक", "Andhra":"आंध्र", "Telangana":"तेलंगाना",
+        "Indo-Chinese":"इंडो-चाइनीज़" },
+  ta: { "Punjabi":"பஞ்சாபி", "North Indian":"வட இந்திய", "Kashmiri":"காஷ்மீரி", "Himachali":"இமாச்சலி", "Awadhi":"அவதி",
+        "Gujarati":"குஜராத்தி", "Rajasthani":"ராஜஸ்தானி", "Maharashtrian":"மகாராஷ்டிரா", "Goan":"கோவா",
+        "Bengali":"வங்காள", "Odia":"ஒடியா", "Assamese":"அசாமிய", "Bihari":"பீகாரி",
+        "Tamil":"தமிழ்", "Chettinad":"செட்டிநாடு", "Kerala":"கேரளா", "Karnataka":"கர்நாடகா", "Andhra":"ஆந்திரா", "Telangana":"தெலங்கானா",
+        "Indo-Chinese":"இந்தோ-சீனம்" },
 };
